@@ -1,0 +1,6 @@
+begin
+var x, y : int;
+;
+enter x y;
+displ x plus y
+end
