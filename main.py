@@ -3,10 +3,11 @@ from tkinter import ttk, filedialog
 from pathlib import Path
 from compiler.lexer import Lexer, LexError
 from compiler.parser import Parser, ParseError
+from compiler.semantic import SemanticAnalyzer, SemanticError
 from compiler.derivation import derive, production_text, export_text, RULES
 
 def main():
-    root=tk.Tk(); root.title('Compiler116 — лексический и синтаксический анализ'); root.geometry('1050x650')
+    root=tk.Tk(); root.title('Compiler116 — лексический, синтаксический и семантический анализ'); root.geometry('1050x650')
     bar=ttk.Frame(root); bar.pack(fill='x')
     pane=ttk.Panedwindow(root,orient='horizontal'); pane.pack(fill='both',expand=True)
     editor=tk.Text(pane,undo=True,wrap='none'); pane.add(editor,weight=1)
@@ -23,6 +24,18 @@ def main():
     deriv=tk.Text(deriv_frame,wrap='none',state='disabled'); deriv.grid(row=0,column=0,sticky='nsew'); deriv_frame.rowconfigure(0,weight=1); deriv_frame.columnconfigure(0,weight=1)
     for axis in ('x','y'):
         scroll=ttk.Scrollbar(deriv_frame,orient='horizontal' if axis=='x' else 'vertical',command=getattr(deriv,axis+'view')); scroll.grid(row=1 if axis=='x' else 0,column=0 if axis=='x' else 1,sticky='ew' if axis=='x' else 'ns'); deriv.configure(**{axis+'scrollcommand':scroll.set})
+    sem_frame=ttk.Frame(right); right.add(sem_frame,text='Семантика / TI / TOP / стек')
+    sem_text=tk.Text(sem_frame,wrap='none',state='disabled'); sem_text.pack(side='left',fill='both',expand=True)
+    sem_scroll=ttk.Scrollbar(sem_frame,command=sem_text.yview); sem_scroll.pack(side='right',fill='y'); sem_text.configure(yscrollcommand=sem_scroll.set)
+    last_sem=None
+    def show_sem(text):
+        sem_text.configure(state='normal'); sem_text.delete('1.0','end'); sem_text.insert('1.0',text); sem_text.configure(state='disabled')
+    def export_sem():
+        if last_sem is None: status.set('Сначала выполните успешный семантический анализ'); return
+        p=filedialog.asksaveasfilename(defaultextension='.txt')
+        if p:
+            try: Path(p).write_text(last_sem.export(),encoding='utf-8'); status.set('Семантика экспортирована')
+            except OSError as e: status.set(str(e))
     last_tree=None
     def show_derivation(text):
         deriv.configure(state='normal'); deriv.delete('1.0','end'); deriv.insert('1.0',text); deriv.configure(state='disabled')
@@ -36,8 +49,9 @@ def main():
         item=syntax.insert(parent,'end',text=node.name,open=parent=='')
         for child in node.children: show_node(child,item)
     status=tk.StringVar(value='Готов к анализу'); ttk.Label(root,textvariable=status).pack(fill='x')
-    def analyze(parse=False):
-        nonlocal last_tree
+    def analyze(parse=False, semantic=False):
+        nonlocal last_tree, last_sem
+        last_sem=None; show_sem('')
         last_tree=None; show_derivation('')
         syntax.delete(*syntax.get_children())
         for tree in views: tree.delete(*tree.get_children())
@@ -57,6 +71,12 @@ def main():
             show_derivation('\n'.join(f'{j}: '+(f'[{n}] ⇒ ' if n else '')+v for j,(n,v) in enumerate(steps))+'\n\nПРОДУКЦИИ\n'+'\n'.join(production_text(i) for i in range(1,len(RULES)+1)))
             show_node(tree); right.select(syntax)
             status.set('Лексический и синтаксический анализ завершены успешно')
+            if semantic:
+                analyzer=SemanticAnalyzer()
+                try: analyzer.analyze(tree)
+                except SemanticError as e:
+                    show_sem(analyzer.export()+'\n\nОшибка: '+str(e)); right.select(sem_frame); status.set('Семантическая ошибка: '+str(e)); return
+                last_sem=analyzer; show_sem(analyzer.export()); right.select(sem_frame); status.set('Семантический анализ завершён успешно')
     def load():
         p=filedialog.askopenfilename()
         if p:
@@ -67,12 +87,12 @@ def main():
         if p:
             try: Path(p).write_text(editor.get('1.0','end-1c'),encoding='utf-8')
             except OSError as e: status.set(str(e))
-    for label,cmd in [('Открыть',load),('Сохранить',save),('Лексический анализ',analyze),('Синтаксический анализ',lambda: analyze(True)),('Экспорт разбора',export)]: ttk.Button(bar,text=label,command=cmd).pack(side='left',padx=4,pady=4)
+    for label,cmd in [('Открыть',load),('Сохранить',save),('Лексический анализ',analyze),('Синтаксический анализ',lambda: analyze(True)),('Экспорт разбора',export),('Семантический анализ',lambda: analyze(True,True)),('Экспорт семантики',export_sem)]: ttk.Button(bar,text=label,command=cmd).pack(side='left',padx=4,pady=4)
     editor.insert('1.0','begin\nvar x, y : int;\n;\nenter x y;\ndispl x plus y\nend')
     def edited(event):
-        nonlocal last_tree
+        nonlocal last_tree, last_sem
         if editor.edit_modified():
-            last_tree=None; editor.edit_modified(False)
+            last_tree=None; last_sem=None; editor.edit_modified(False)
     editor.edit_modified(False); editor.bind('<<Modified>>',edited)
     root.mainloop()
 if __name__=='__main__': main()

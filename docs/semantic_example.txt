@@ -1,0 +1,63 @@
+TI: индекс | имя | описан | тип | адрес
+1 | x | 1 | int | 0
+2 | y | 1 | float | 1
+
+TOP: операция | тип 1 | тип 2 | результат
+/ | float | float | float
+/ | float | int | float
+/ | int | float | float
+/ | int | int | float
+EQ | bool | bool | bool
+EQ | float | float | bool
+EQ | float | int | bool
+EQ | int | float | bool
+EQ | int | int | bool
+GE | float | float | bool
+GE | float | int | bool
+GE | int | float | bool
+GE | int | int | bool
+GT | float | float | bool
+GT | float | int | bool
+GT | int | float | bool
+GT | int | int | bool
+LE | float | float | bool
+LE | float | int | bool
+LE | int | float | bool
+LE | int | int | bool
+LT | float | float | bool
+LT | float | int | bool
+LT | int | float | bool
+LT | int | int | bool
+NE | bool | bool | bool
+NE | float | float | bool
+NE | float | int | bool
+NE | int | float | bool
+NE | int | int | bool
+and | bool | bool | bool
+min | float | float | float
+min | float | int | float
+min | int | float | float
+min | int | int | int
+mult | float | float | float
+mult | float | int | float
+mult | int | float | float
+mult | int | int | int
+or | bool | bool | bool
+plus | float | float | float
+plus | float | int | float
+plus | int | float | float
+plus | int | int | int
+
+Семантический стек (вершина справа)
+1. 2: int: [int]
+2. Тип выражения: int; снять результат: []
+3. x: int: [int]
+4. Операция plus: [int, plus]
+5. 3: int: [int, plus, int]
+6. Операция mult: [int, plus, int, mult]
+7. 4.5: float: [int, plus, int, mult, float]
+8. int mult float → float: [int, plus, float]
+9. int plus float → float: [float]
+10. Тип выражения: float; снять результат: []
+11. y: float: [float]
+12. Тип выражения: float; снять результат: []

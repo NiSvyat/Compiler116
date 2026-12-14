@@ -1,0 +1,6 @@
+begin
+ var x : int; y : float;;
+ x assign 2;
+ y assign x plus 3 mult 4.5;
+ displ y
+end
