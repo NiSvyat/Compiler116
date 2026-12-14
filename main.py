@@ -3,6 +3,7 @@ from tkinter import ttk, filedialog
 from pathlib import Path
 from compiler.lexer import Lexer, LexError
 from compiler.parser import Parser, ParseError
+from compiler.poliz import Generator
 from compiler.semantic import SemanticAnalyzer, SemanticError
 from compiler.derivation import derive, production_text, export_text, RULES
 
@@ -27,6 +28,17 @@ def main():
     sem_frame=ttk.Frame(right); right.add(sem_frame,text='Семантика / TI / TOP / стек')
     sem_text=tk.Text(sem_frame,wrap='none',state='disabled'); sem_text.pack(side='left',fill='both',expand=True)
     sem_scroll=ttk.Scrollbar(sem_frame,command=sem_text.yview); sem_scroll.pack(side='right',fill='y'); sem_text.configure(yscrollcommand=sem_scroll.set)
+    pol_frame=ttk.Frame(right); right.add(pol_frame,text='ПОЛИЗ')
+    pol_text=tk.Text(pol_frame,wrap='none',state='disabled'); pol_text.pack(fill='both',expand=True)
+    last_pol=None
+    def show_pol(text):
+        pol_text.configure(state='normal'); pol_text.delete('1.0','end'); pol_text.insert('1.0',text); pol_text.configure(state='disabled')
+    def export_pol():
+        if last_pol is None: status.set('Сначала сформируйте ПОЛИЗ'); return
+        p=filedialog.asksaveasfilename(defaultextension='.txt')
+        if p:
+            try: Path(p).write_text(last_pol.export(),encoding='utf-8'); status.set('ПОЛИЗ экспортирован')
+            except OSError as e: status.set(str(e))
     last_sem=None
     def show_sem(text):
         sem_text.configure(state='normal'); sem_text.delete('1.0','end'); sem_text.insert('1.0',text); sem_text.configure(state='disabled')
@@ -49,8 +61,9 @@ def main():
         item=syntax.insert(parent,'end',text=node.name,open=parent=='')
         for child in node.children: show_node(child,item)
     status=tk.StringVar(value='Готов к анализу'); ttk.Label(root,textvariable=status).pack(fill='x')
-    def analyze(parse=False, semantic=False):
-        nonlocal last_tree, last_sem
+    def analyze(parse=False, semantic=False, poliz=False):
+        nonlocal last_tree, last_sem, last_pol
+        last_pol=None; show_pol('')
         last_sem=None; show_sem('')
         last_tree=None; show_derivation('')
         syntax.delete(*syntax.get_children())
@@ -77,6 +90,8 @@ def main():
                 except SemanticError as e:
                     show_sem(analyzer.export()+'\n\nОшибка: '+str(e)); right.select(sem_frame); status.set('Семантическая ошибка: '+str(e)); return
                 last_sem=analyzer; show_sem(analyzer.export()); right.select(sem_frame); status.set('Семантический анализ завершён успешно')
+                if poliz:
+                    last_pol=Generator().generate(tree); show_pol(last_pol.export()); right.select(pol_frame); status.set('ПОЛИЗ сформирован')
     def load():
         p=filedialog.askopenfilename()
         if p:
@@ -88,11 +103,14 @@ def main():
             try: Path(p).write_text(editor.get('1.0','end-1c'),encoding='utf-8')
             except OSError as e: status.set(str(e))
     for label,cmd in [('Открыть',load),('Сохранить',save),('Лексический анализ',analyze),('Синтаксический анализ',lambda: analyze(True)),('Экспорт разбора',export),('Семантический анализ',lambda: analyze(True,True)),('Экспорт семантики',export_sem)]: ttk.Button(bar,text=label,command=cmd).pack(side='left',padx=4,pady=4)
+    bar2=ttk.Frame(root); bar2.pack(fill='x',before=pane)
+    ttk.Button(bar2,text='Генерация ПОЛИЗа',command=lambda: analyze(True,True,True)).pack(side='left')
+    ttk.Button(bar2,text='Экспорт ПОЛИЗа',command=export_pol).pack(side='left')
     editor.insert('1.0','begin\nvar x, y : int;\n;\nenter x y;\ndispl x plus y\nend')
     def edited(event):
-        nonlocal last_tree, last_sem
+        nonlocal last_tree, last_sem, last_pol
         if editor.edit_modified():
-            last_tree=None; last_sem=None; editor.edit_modified(False)
+            last_tree=None; last_sem=None; last_pol=None; editor.edit_modified(False)
     editor.edit_modified(False); editor.bind('<<Modified>>',edited)
     root.mainloop()
 if __name__=='__main__': main()

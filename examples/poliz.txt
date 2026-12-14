@@ -1,0 +1,6 @@
+begin
+    var i, x : int;;
+    x assign 0;
+    for i assign 1 val 5 do x assign x plus i;
+    if x GT 10 then displ x else displ 0 end
+end
