@@ -3,6 +3,7 @@ from tkinter import ttk, filedialog
 from pathlib import Path
 from compiler.lexer import Lexer, LexError
 from compiler.parser import Parser, ParseError
+from compiler.derivation import derive, production_text, export_text, RULES
 
 def main():
     root=tk.Tk(); root.title('Compiler116 — лексический и синтаксический анализ'); root.geometry('1050x650')
@@ -18,11 +19,26 @@ def main():
         for c in cols: tree.heading(c,text=c); tree.column(c,width=75)
         views.append(tree)
     syntax=ttk.Treeview(right,show='tree'); right.add(syntax,text='Дерево разбора')
+    deriv_frame=ttk.Frame(right); right.add(deriv_frame,text='Цепочка вывода')
+    deriv=tk.Text(deriv_frame,wrap='none',state='disabled'); deriv.grid(row=0,column=0,sticky='nsew'); deriv_frame.rowconfigure(0,weight=1); deriv_frame.columnconfigure(0,weight=1)
+    for axis in ('x','y'):
+        scroll=ttk.Scrollbar(deriv_frame,orient='horizontal' if axis=='x' else 'vertical',command=getattr(deriv,axis+'view')); scroll.grid(row=1 if axis=='x' else 0,column=0 if axis=='x' else 1,sticky='ew' if axis=='x' else 'ns'); deriv.configure(**{axis+'scrollcommand':scroll.set})
+    last_tree=None
+    def show_derivation(text):
+        deriv.configure(state='normal'); deriv.delete('1.0','end'); deriv.insert('1.0',text); deriv.configure(state='disabled')
+    def export():
+        if last_tree is None: status.set('Сначала выполните синтаксический анализ'); return
+        p=filedialog.asksaveasfilename(defaultextension='.txt')
+        if p:
+            try: Path(p).write_text(export_text(last_tree),encoding='utf-8'); status.set('Результаты экспортированы')
+            except OSError as e: status.set(str(e))
     def show_node(node,parent=''):
         item=syntax.insert(parent,'end',text=node.name,open=parent=='')
         for child in node.children: show_node(child,item)
     status=tk.StringVar(value='Готов к анализу'); ttk.Label(root,textvariable=status).pack(fill='x')
     def analyze(parse=False):
+        nonlocal last_tree
+        last_tree=None; show_derivation('')
         syntax.delete(*syntax.get_children())
         for tree in views: tree.delete(*tree.get_children())
         lexer=Lexer()
@@ -35,6 +51,10 @@ def main():
         if parse:
             try: tree=Parser().parse(tokens)
             except ParseError as e: status.set('Синтаксическая ошибка: '+str(e)); return
+            try: steps=derive(tree)
+            except RecursionError: status.set('Слишком глубокое дерево для вывода'); return
+            last_tree=tree
+            show_derivation('\n'.join(f'{j}: '+(f'[{n}] ⇒ ' if n else '')+v for j,(n,v) in enumerate(steps))+'\n\nПРОДУКЦИИ\n'+'\n'.join(production_text(i) for i in range(1,len(RULES)+1)))
             show_node(tree); right.select(syntax)
             status.set('Лексический и синтаксический анализ завершены успешно')
     def load():
@@ -47,7 +67,12 @@ def main():
         if p:
             try: Path(p).write_text(editor.get('1.0','end-1c'),encoding='utf-8')
             except OSError as e: status.set(str(e))
-    for label,cmd in [('Открыть',load),('Сохранить',save),('Лексический анализ',analyze),('Синтаксический анализ',lambda: analyze(True))]: ttk.Button(bar,text=label,command=cmd).pack(side='left',padx=4,pady=4)
+    for label,cmd in [('Открыть',load),('Сохранить',save),('Лексический анализ',analyze),('Синтаксический анализ',lambda: analyze(True)),('Экспорт разбора',export)]: ttk.Button(bar,text=label,command=cmd).pack(side='left',padx=4,pady=4)
     editor.insert('1.0','begin\nvar x, y : int;\n;\nenter x y;\ndispl x plus y\nend')
+    def edited(event):
+        nonlocal last_tree
+        if editor.edit_modified():
+            last_tree=None; editor.edit_modified(False)
+    editor.edit_modified(False); editor.bind('<<Modified>>',edited)
     root.mainloop()
 if __name__=='__main__': main()
