@@ -4,11 +4,12 @@ from pathlib import Path
 from compiler.lexer import Lexer, LexError
 from compiler.parser import Parser, ParseError
 from compiler.poliz import Generator
+from compiler.interpreter import Interpreter, ExecutionError, display
 from compiler.semantic import SemanticAnalyzer, SemanticError
 from compiler.derivation import derive, production_text, export_text, RULES
 
 def main():
-    root=tk.Tk(); root.title('Compiler116 — лексический, синтаксический и семантический анализ'); root.geometry('1050x650')
+    root=tk.Tk(); root.title('Compiler116 v0.6.0'); root.geometry('1050x650')
     bar=ttk.Frame(root); bar.pack(fill='x')
     pane=ttk.Panedwindow(root,orient='horizontal'); pane.pack(fill='both',expand=True)
     editor=tk.Text(pane,undo=True,wrap='none'); pane.add(editor,weight=1)
@@ -30,6 +31,35 @@ def main():
     sem_scroll=ttk.Scrollbar(sem_frame,command=sem_text.yview); sem_scroll.pack(side='right',fill='y'); sem_text.configure(yscrollcommand=sem_scroll.set)
     pol_frame=ttk.Frame(right); right.add(pol_frame,text='ПОЛИЗ')
     pol_text=tk.Text(pol_frame,wrap='none',state='disabled'); pol_text.pack(fill='both',expand=True)
+    run_frame=ttk.Frame(right); right.add(run_frame,text='Выполнение')
+    ttk.Label(run_frame,text='Входные данные (через пробел):').pack(anchor='w')
+    input_text=ttk.Entry(run_frame); input_text.pack(fill='x')
+    run_text=tk.Text(run_frame,wrap='none',state='disabled'); run_text.pack(fill='both',expand=True)
+    machine=None
+    def show_run():
+        run_text.configure(state='normal'); run_text.delete('1.0','end')
+        if machine is not None:
+            run_text.insert('end','Вывод: '+ ' '.join(machine.output)+'\n\n'+machine.export())
+        run_text.configure(state='disabled'); right.select(run_frame)
+    def start_run():
+        nonlocal machine
+        analyze(True,True,True)
+        if last_pol is None: return False
+        machine=Interpreter(last_pol,input_text.get().split()); show_run(); status.set('Готов к выполнению'); return True
+    def execute(single=False):
+        if machine is None and not start_run(): return
+        try:
+            if single: machine.step()
+            else: machine.run()
+            status.set('Выполнение завершено' if machine.halted else f'Следующая команда: {machine.pc}')
+        except ExecutionError as e: status.set('Ошибка выполнения: '+str(e))
+        show_run()
+    def export_run():
+        if machine is None: status.set('Нет трассировки'); return
+        p=filedialog.asksaveasfilename(defaultextension='.txt')
+        if p:
+            try: Path(p).write_text(machine.export(),encoding='utf-8')
+            except OSError as e: status.set(str(e))
     last_pol=None
     def show_pol(text):
         pol_text.configure(state='normal'); pol_text.delete('1.0','end'); pol_text.insert('1.0',text); pol_text.configure(state='disabled')
@@ -62,7 +92,8 @@ def main():
         for child in node.children: show_node(child,item)
     status=tk.StringVar(value='Готов к анализу'); ttk.Label(root,textvariable=status).pack(fill='x')
     def analyze(parse=False, semantic=False, poliz=False):
-        nonlocal last_tree, last_sem, last_pol
+        nonlocal last_tree, last_sem, last_pol, machine
+        machine=None
         last_pol=None; show_pol('')
         last_sem=None; show_sem('')
         last_tree=None; show_derivation('')
@@ -106,11 +137,12 @@ def main():
     bar2=ttk.Frame(root); bar2.pack(fill='x',before=pane)
     ttk.Button(bar2,text='Генерация ПОЛИЗа',command=lambda: analyze(True,True,True)).pack(side='left')
     ttk.Button(bar2,text='Экспорт ПОЛИЗа',command=export_pol).pack(side='left')
+    for label,cmd in [('Начать',start_run),('Выполнить',lambda: execute()),('Шаг',lambda: execute(True)),('Экспорт трассы',export_run)]: ttk.Button(bar2,text=label,command=cmd).pack(side='left')
     editor.insert('1.0','begin\nvar x, y : int;\n;\nenter x y;\ndispl x plus y\nend')
     def edited(event):
-        nonlocal last_tree, last_sem, last_pol
+        nonlocal last_tree, last_sem, last_pol, machine
         if editor.edit_modified():
-            last_tree=None; last_sem=None; last_pol=None; editor.edit_modified(False)
+            last_tree=None; last_sem=None; last_pol=None; machine=None; editor.edit_modified(False)
     editor.edit_modified(False); editor.bind('<<Modified>>',edited)
     root.mainloop()
 if __name__=='__main__': main()

@@ -1,0 +1,6 @@
+begin
+    var i, sum : int;;
+    sum assign 0;
+    for i assign 1 val 5 do sum assign sum plus i;
+    displ sum
+end
