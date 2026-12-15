@@ -11,7 +11,7 @@ from compiler.semantic import SemanticAnalyzer, SemanticError
 from compiler.derivation import derive, production_text, export_text, RULES
 
 def main(test_hook=None):
-    root=tk.Tk(); root.title('Compiler116 v0.7.0'); root.geometry('1250x780'); root.minsize(850,550)
+    root=tk.Tk(); root.title('Compiler116 v0.9.0'); root.geometry('1250x780'); root.minsize(850,550)
     bar=ttk.Frame(root); bar.pack(fill='x')
     pane=ttk.Panedwindow(root,orient='horizontal'); pane.pack(fill='both',expand=True)
     editor_panel=Editor(pane); editor=editor_panel.text; pane.add(editor_panel,weight=1)
