@@ -1,0 +1,8 @@
+begin
+    var a, b : int;;
+    enter a b;
+    while a NE b do [
+        if a GT b then a assign a min b else b assign b min a end
+    ] next;
+    displ a
+end

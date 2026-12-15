@@ -1,0 +1,5 @@
+begin
+    var x, y : int;;
+    enter x y;
+    displ x plus y, y min x, x mult y, x / y
+end

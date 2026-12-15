@@ -1,0 +1,7 @@
+begin
+    var n, i, f : int;;
+    enter n;
+    f assign 1;
+    for i assign 1 val n do f assign f mult i;
+    displ f
+end

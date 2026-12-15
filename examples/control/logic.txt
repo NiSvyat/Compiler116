@@ -1,0 +1,5 @@
+begin
+    var x, y : int; flag : bool;;
+    enter x y flag;
+    displ x LT y, x EQ y, x LE y, x NE y, x GT y, x GE y, flag or false, flag and false, ~false
+end

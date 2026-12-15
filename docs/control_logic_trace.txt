@@ -1,0 +1,43 @@
+Шаг | Позиция | Команда | Следующая | Стек | Память | Вывод
+1 | 1 | &x | 2 | &TI[1] | x=—, y=—, flag=— | 
+2 | 2 | R | 3 |  | x=3, y=—, flag=— | 
+3 | 3 | &y | 4 | &TI[2] | x=3, y=—, flag=— | 
+4 | 4 | R | 5 |  | x=3, y=5, flag=— | 
+5 | 5 | &flag | 6 | &TI[3] | x=3, y=5, flag=— | 
+6 | 6 | R | 7 |  | x=3, y=5, flag=true | 
+7 | 7 | x | 8 | 3 | x=3, y=5, flag=true | 
+8 | 8 | y | 9 | 3, 5 | x=3, y=5, flag=true | 
+9 | 9 | LT | 10 | true | x=3, y=5, flag=true | 
+10 | 10 | W | 11 |  | x=3, y=5, flag=true | true
+11 | 11 | x | 12 | 3 | x=3, y=5, flag=true | true
+12 | 12 | y | 13 | 3, 5 | x=3, y=5, flag=true | true
+13 | 13 | EQ | 14 | false | x=3, y=5, flag=true | true
+14 | 14 | W | 15 |  | x=3, y=5, flag=true | true, false
+15 | 15 | x | 16 | 3 | x=3, y=5, flag=true | true, false
+16 | 16 | y | 17 | 3, 5 | x=3, y=5, flag=true | true, false
+17 | 17 | LE | 18 | true | x=3, y=5, flag=true | true, false
+18 | 18 | W | 19 |  | x=3, y=5, flag=true | true, false, true
+19 | 19 | x | 20 | 3 | x=3, y=5, flag=true | true, false, true
+20 | 20 | y | 21 | 3, 5 | x=3, y=5, flag=true | true, false, true
+21 | 21 | NE | 22 | true | x=3, y=5, flag=true | true, false, true
+22 | 22 | W | 23 |  | x=3, y=5, flag=true | true, false, true, true
+23 | 23 | x | 24 | 3 | x=3, y=5, flag=true | true, false, true, true
+24 | 24 | y | 25 | 3, 5 | x=3, y=5, flag=true | true, false, true, true
+25 | 25 | GT | 26 | false | x=3, y=5, flag=true | true, false, true, true
+26 | 26 | W | 27 |  | x=3, y=5, flag=true | true, false, true, true, false
+27 | 27 | x | 28 | 3 | x=3, y=5, flag=true | true, false, true, true, false
+28 | 28 | y | 29 | 3, 5 | x=3, y=5, flag=true | true, false, true, true, false
+29 | 29 | GE | 30 | false | x=3, y=5, flag=true | true, false, true, true, false
+30 | 30 | W | 31 |  | x=3, y=5, flag=true | true, false, true, true, false, false
+31 | 31 | flag | 32 | true | x=3, y=5, flag=true | true, false, true, true, false, false
+32 | 32 | false | 33 | true, false | x=3, y=5, flag=true | true, false, true, true, false, false
+33 | 33 | or | 34 | true | x=3, y=5, flag=true | true, false, true, true, false, false
+34 | 34 | W | 35 |  | x=3, y=5, flag=true | true, false, true, true, false, false, true
+35 | 35 | flag | 36 | true | x=3, y=5, flag=true | true, false, true, true, false, false, true
+36 | 36 | false | 37 | true, false | x=3, y=5, flag=true | true, false, true, true, false, false, true
+37 | 37 | and | 38 | false | x=3, y=5, flag=true | true, false, true, true, false, false, true
+38 | 38 | W | 39 |  | x=3, y=5, flag=true | true, false, true, true, false, false, true, false
+39 | 39 | false | 40 | false | x=3, y=5, flag=true | true, false, true, true, false, false, true, false
+40 | 40 | ~ | 41 | true | x=3, y=5, flag=true | true, false, true, true, false, false, true, false
+41 | 41 | W | 42 |  | x=3, y=5, flag=true | true, false, true, true, false, false, true, false, true
+42 | 42 | . | 43 |  | x=3, y=5, flag=true | true, false, true, true, false, false, true, false, true
