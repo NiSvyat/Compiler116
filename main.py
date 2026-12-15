@@ -11,7 +11,7 @@ from compiler.semantic import SemanticAnalyzer, SemanticError
 from compiler.derivation import derive, production_text, export_text, RULES
 
 def main(test_hook=None):
-    root=tk.Tk(); root.title('Compiler116 v0.9.0'); root.geometry('1250x780'); root.minsize(850,550)
+    root=tk.Tk(); root.title('Compiler116 v1.0.0'); root.geometry('1250x780'); root.minsize(850,550)
     bar=ttk.Frame(root); bar.pack(fill='x')
     pane=ttk.Panedwindow(root,orient='horizontal'); pane.pack(fill='both',expand=True)
     editor_panel=Editor(pane); editor=editor_panel.text; pane.add(editor_panel,weight=1)
@@ -97,6 +97,7 @@ def main(test_hook=None):
         else: running=False
     def execute(single=False):
         nonlocal running
+        if editor.edit_modified(): edited()
         if running: return
         if machine is None and not start_run(): return
         if machine.halted: status.set('Для повторного запуска нажмите «Начать»'); return
@@ -152,7 +153,7 @@ def main(test_hook=None):
         for tree in views: tree.delete(*tree.get_children())
         lexer=Lexer()
         try: tokens=lexer.scan(editor.get('1.0','end-1c'))
-        except LexError as e: status.set(str(e)); return
+        except LexError as e: status.set('Лексическая ошибка: '+str(e)); return
         for t in tokens: views[0].insert('', 'end',values=(repr(t.text) if t.text=='\n' else t.text,t.table,t.index,t.line,t.column,'' if t.value is None else t.value))
         for k,tab in lexer.tables.items():
             for i,s in enumerate(tab,1): views[k].insert('','end',values=(i,repr(s) if s=='\n' else s))
